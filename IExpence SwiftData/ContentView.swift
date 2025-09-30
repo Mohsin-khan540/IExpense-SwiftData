@@ -6,16 +6,55 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct ContentView: View {
+    @Environment(\.modelContext) var modelContext
+    @Query(sort : \Expense.amount) var expenses : [Expense] = []
+    @State private var showAddExpenseView = false
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        NavigationStack{
+            List{
+                ForEach(expenses){expense in
+                    HStack{
+                        VStack{
+                            Text("Expense Name :\(expense.ExpenseName)")
+                            Text("type: \(expense.type)")
+                        }
+                        Spacer()
+                        Text("Rs : \(expense.amount, format: .number.precision(.fractionLength(0...2)))")
+                            .padding()
+                            .background(Color.blue)
+                            .foregroundColor(.white)
+                            .cornerRadius(10)
+                        
+                    }
+                }
+                .onDelete(perform: deleteExpense)
+            }
+            .navigationTitle("Expenses")
+            .toolbar{
+                ToolbarItem(placement: .navigationBarTrailing){
+                    Button{
+                        showAddExpenseView = true
+                    }label: {
+                        Image(systemName: "plus")
+                    }
+                }
+                ToolbarItem(placement: .navigationBarLeading){
+                    EditButton()
+                }
+            }
+            .sheet(isPresented: $showAddExpenseView){
+                AddExpense(expense: Expense(ExpenseName: "", amount: 0))
+            }
         }
-        .padding()
+    }
+    func deleteExpense(offsets : IndexSet){
+        for offset in offsets{
+            let expenseToDelete = expenses[offset]
+            modelContext.delete(expenseToDelete)
+        }
     }
 }
 
